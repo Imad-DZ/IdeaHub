@@ -20,26 +20,32 @@ export default function LoginPage() {
     setLoading(true);
     setErrorMessage("");
 
-    const supabase = createClient();
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+      if (error) {
+        setErrorMessage(error.message);
+        setLoading(false);
+        return;
+      }
 
-    if (error) {
-      setErrorMessage(error.message);
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Could not log in."
+      );
       setLoading(false);
-      return;
     }
-
-    router.push("/");
-    router.refresh();
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-lg">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-50 via-background to-sky-50 px-4 py-12">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 shadow-xl shadow-navy/5">
         <Link href="/" className="mb-8 block text-2xl font-bold text-primary">
           IdeaHub<span className="text-foreground">.</span>
         </Link>
@@ -62,10 +68,11 @@ export default function LoginPage() {
 
         <form onSubmit={handleLogin} className="space-y-5">
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label htmlFor="email" className="mb-2 block text-sm font-medium">
               Email address
             </label>
             <input
+              id="email"
               type="email"
               required
               value={email}
@@ -76,10 +83,11 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label htmlFor="password" className="mb-2 block text-sm font-medium">
               Password
             </label>
             <input
+              id="password"
               type="password"
               required
               value={password}

@@ -8,8 +8,6 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function NewIdeaPage() {
   const router = useRouter();
-  const supabase = createClient();
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -27,39 +25,47 @@ export default function NewIdeaPage() {
 
     setLoading(true);
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+      if (authError || !user) {
+        setLoading(false);
+        router.push("/login");
+        return;
+      }
+
+      const { error: insertError } = await supabase
+        .from("ideas")
+        .insert({
+          user_id: user.id,
+          title: title.trim(),
+          description: description.trim(),
+          category,
+        });
+
       setLoading(false);
-      router.push("/login");
-      return;
+
+      if (insertError) {
+        setError(insertError.message);
+        return;
+      }
+
+      router.push("/my_ideas");
+      router.refresh();
+    } catch (error) {
+      setLoading(false);
+      setError(
+        error instanceof Error ? error.message : "Could not submit your idea."
+      );
     }
-
-    const { error: insertError } = await supabase
-      .from("ideas")
-      .insert({
-        user_id: user.id,
-        title: title.trim(),
-        description: description.trim(),
-        category,
-      });
-
-    setLoading(false);
-
-    if (insertError) {
-      setError(insertError.message);
-      return;
-    }
-
-    router.push("/my_ideas");
-    router.refresh();
   }
 
   return (
-    <main className="min-h-screen bg-background px-6 py-12">
+    <main className="min-h-screen bg-gradient-to-br from-indigo-50 via-background to-sky-50 px-6 py-12">
       <div className="mx-auto max-w-2xl">
         <Link
           href="/"
@@ -78,14 +84,15 @@ export default function NewIdeaPage() {
 
         <form
           onSubmit={handleSubmit}
-          className="mt-8 space-y-6 rounded-xl border border-border bg-card p-6"
+          className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xl shadow-navy/5 sm:p-8"
         >
           <div>
-            <label className="mb-2 block text-sm font-semibold">
+            <label htmlFor="idea-title" className="mb-2 block text-sm font-semibold">
               Idea title
             </label>
 
             <input
+              id="idea-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -97,11 +104,12 @@ export default function NewIdeaPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold">
+            <label htmlFor="idea-description" className="mb-2 block text-sm font-semibold">
               Description
             </label>
 
             <textarea
+              id="idea-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={5000}
@@ -113,11 +121,12 @@ export default function NewIdeaPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold">
+            <label htmlFor="idea-category" className="mb-2 block text-sm font-semibold">
               Category
             </label>
 
             <select
+              id="idea-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               required

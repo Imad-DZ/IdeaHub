@@ -22,18 +22,20 @@ export default function IdeaReviewActions({ ideaId }: Props) {
     setLoading(true);
     setMessage("");
 
-    const { error } = await supabase.rpc("approve_idea", {
-      idea_id: ideaId,
-    });
+    try {
+      const { error } = await supabase.rpc("approve_idea", {
+        idea_id: ideaId,
+      });
 
-    setLoading(false);
-
-    if (error) {
-      setMessage(error.message);
-      return;
+      if (error) throw error;
+      router.refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not approve this idea."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    router.refresh();
   }
 
   async function rejectIdea() {
@@ -45,19 +47,21 @@ export default function IdeaReviewActions({ ideaId }: Props) {
     setLoading(true);
     setMessage("");
 
-    const { error } = await supabase.rpc("reject_idea", {
-      idea_id: ideaId,
-      reason: reason.trim(),
-    });
+    try {
+      const { error } = await supabase.rpc("reject_idea", {
+        idea_id: ideaId,
+        reason: reason.trim(),
+      });
 
-    setLoading(false);
-
-    if (error) {
-      setMessage(error.message);
-      return;
+      if (error) throw error;
+      router.refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not reject this idea."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    router.refresh();
   }
 
   return (
@@ -82,11 +86,12 @@ export default function IdeaReviewActions({ ideaId }: Props) {
         </div>
       ) : (
         <div className="space-y-3">
-          <label className="block text-sm font-medium">
+          <label htmlFor={`rejection-reason-${ideaId}`} className="block text-sm font-medium">
             Reason for rejection
           </label>
 
           <textarea
+            id={`rejection-reason-${ideaId}`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Explain why this idea was rejected..."

@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { hasSupabaseConfig } from "@/lib/supabase/config";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -27,9 +28,15 @@ export async function GET(request: Request) {
     );
   }
 
+  if (!hasSupabaseConfig()) {
+    return NextResponse.redirect(
+      new URL("/signup?error=supabase_not_configured", origin)
+    );
+  }
+
   const supabase = await createClient();
 
-  const { data, error: exchangeError } =
+  const { error: exchangeError } =
     await supabase.auth.exchangeCodeForSession(code);
 
   if (exchangeError) {
@@ -39,8 +46,6 @@ export async function GET(request: Request) {
       new URL("/signup?error=session_exchange_failed", origin)
     );
   }
-
-  console.log("Google login successful:", data.user?.email);
 
   return NextResponse.redirect(new URL("/", origin));
 }

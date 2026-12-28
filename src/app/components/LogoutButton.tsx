@@ -5,33 +5,51 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
-export default function LogoutButton() {
+export default function LogoutButton({
+  className = "rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50",
+}: {
+  className?: string;
+}) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
 
   async function handleLogout() {
     setLoading(true);
+    setError("");
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signOut();
+    try {
+      const supabase = createClient();
+      const { error: signOutError } = await supabase.auth.signOut();
 
-    if (error) {
-      console.error("Logout failed:", error.message);
+      if (signOutError) throw signOutError;
+
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Could not log out."
+      );
+    } finally {
       setLoading(false);
-      return;
     }
-
-    router.push("/");
-    router.refresh();
   }
 
   return (
-    <button
-      onClick={handleLogout}
-      disabled={loading}
-      className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-    >
-      {loading ? "Logging out..." : "Logout"}
-    </button>
+    <div>
+      <button
+        type="button"
+        onClick={handleLogout}
+        disabled={loading}
+        className={className}
+      >
+        {loading ? "Logging out..." : "Logout"}
+      </button>
+      {error && (
+        <p className="mt-2 max-w-64 rounded bg-white p-2 text-sm text-danger shadow" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

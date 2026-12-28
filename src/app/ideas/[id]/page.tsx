@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import Comments from "@/app/components/Comments";
+import Navbar from "@/app/components/Navbar";
+import { hasSupabaseConfig } from "@/lib/supabase/config";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -10,6 +12,19 @@ type Props = {
 
 export default async function IdeaDetailsPage({ params }: Props) {
   const { id } = await params;
+
+  if (!hasSupabaseConfig()) {
+    return (
+      <main className="min-h-screen bg-background">
+        <Navbar />
+        <p className="mx-auto max-w-3xl px-6 py-12 text-danger" role="alert">
+          Supabase is not configured. Add the project URL and publishable key
+          to <code>.env.local</code>, then restart the server.
+        </p>
+      </main>
+    );
+  }
+
   const supabase = await createClient();
 
   // 1. Load the approved idea.
@@ -36,9 +51,9 @@ export default async function IdeaDetailsPage({ params }: Props) {
     .eq("idea_id", id)
     .order("created_at", { ascending: true });
 
+  let commentsUnavailable = Boolean(commentsError);
   if (commentsError) {
     console.error("Comments loading error:", commentsError.message);
-    throw new Error("Could not load comments.");
   }
   // 3. Collect the IDs of comment authors.
   const userIds = [
@@ -56,10 +71,11 @@ export default async function IdeaDetailsPage({ params }: Props) {
 
     if (profilesError) {
       console.error("Username loading error:", profilesError.message);
-      throw new Error("Could not load comment authors.");
+      commentsUnavailable = true;
+      profileRows = [];
+    } else {
+      profileRows = data ?? [];
     }
-
-    profileRows = data ?? [];
   }
 
   // 5. Match each comment with its author's username.
@@ -75,36 +91,40 @@ export default async function IdeaDetailsPage({ params }: Props) {
   }));
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <Link
-        href="/"
-        className="text-sm font-semibold text-blue-700 hover:underline"
-      >
-        ← Back to ideas
-      </Link>
+    <main className="min-h-screen bg-background">
+      <Navbar />
+      <div className="mx-auto max-w-3xl px-6 py-12">
+        <Link
+          href="/#ideas"
+          className="text-sm font-semibold text-primary hover:underline"
+        >
+          ← Back to ideas
+        </Link>
 
-      <article className="mt-8 rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-          {idea.category}
-        </span>
+        <article className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            {idea.category}
+          </span>
 
-        <h1 className="mt-5 text-3xl font-bold text-gray-900">
-          {idea.title}
-        </h1>
+          <h1 className="mt-5 text-3xl font-bold tracking-tight text-navy sm:text-4xl">
+            {idea.title}
+          </h1>
 
-        <p className="mt-5 whitespace-pre-wrap leading-7 text-gray-600">
-          {idea.description}
-        </p>
+          <p className="mt-5 whitespace-pre-wrap leading-7 text-muted">
+            {idea.description}
+          </p>
 
-        <div className="mt-8 border-t border-gray-100 pt-4 text-sm text-gray-500">
-          Published: {new Date(idea.created_at).toLocaleDateString()}
-        </div>
-      </article>
+          <div className="mt-8 border-t border-border pt-4 text-sm text-muted">
+            Published: {new Date(idea.created_at).toLocaleDateString()}
+          </div>
+        </article>
 
-      <Comments
-        ideaId={idea.id}
-        initialComments={comments}
-      />
+        <Comments
+          ideaId={idea.id}
+          initialComments={comments}
+          commentsUnavailable={commentsUnavailable}
+        />
+      </div>
     </main>
   );
 }

@@ -1,9 +1,21 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { hasSupabaseConfig } from "@/lib/supabase/config";
 import IdeaReviewActions from "./IdeaReviewActions";
 
 export default async function AdminPage() {
+  if (!hasSupabaseConfig()) {
+    return (
+      <main className="min-h-screen bg-background p-8">
+        <p className="mx-auto max-w-5xl text-danger" role="alert">
+          Supabase is not configured. Add the project URL and publishable key
+          to <code>.env.local</code>, then restart the server.
+        </p>
+      </main>
+    );
+  }
+
   const supabase = await createClient();
 
   const {
